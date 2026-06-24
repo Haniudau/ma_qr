@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Chấm Điểm Buổi Đi Chơi</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg:#0f0c29;
+  --surface:#1a1640;
+  --card:#ffffff;
+  --accent:#f7b731;
+  --accent2:#fc5c7d;
+  --accent3:#6a82fb;
+  --text:#1a1640;
+  --muted:#8b8fad;
+  --radius:20px;
+}
+
+body{
+  font-family:'Be Vietnam Pro',sans-serif;
+  background:var(--bg);
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding:24px;
+  position:relative;
+  overflow-x:hidden;
+}
+
+/* floating blobs */
+body::before,body::after{
+  content:'';
+  position:fixed;
+  border-radius:50%;
+  filter:blur(80px);
+  opacity:.35;
+  pointer-events:none;
+}
+body::before{
+  width:500px;height:500px;
+  background:radial-gradient(circle,#6a82fb,#fc5c7d);
+  top:-120px;right:-120px;
+}
+body::after{
+  width:400px;height:400px;
+  background:radial-gradient(circle,#f7b731,#fc5c7d);
+  bottom:-100px;left:-100px;
+}
+
+/* ── PAGES ── */
+.page{display:none;width:100%;max-width:520px;animation:fadeUp .45s ease both}
+.page.active{display:block}
+
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(28px)}
+  to{opacity:1;transform:translateY(0)}
+}
+
+/* ── FORM CARD ── */
+.card{
+  background:#fff;
+  border-radius:28px;
+  padding:40px 36px 36px;
+  box-shadow:0 32px 80px rgba(0,0,0,.35);
+  position:relative;
+}
+
+.rainbow-bar{
+  position:absolute;top:0;left:0;right:0;height:5px;
+  border-radius:28px 28px 0 0;
+  background:linear-gradient(90deg,#fc5c7d,#f7b731,#43e97b,#6a82fb,#fc5c7d);
+  background-size:200%;
+  animation:shift 4s linear infinite;
+}
+@keyframes shift{to{background-position:200%}}
+
+.hero-emoji{font-size:56px;text-align:center;margin-bottom:8px;line-height:1}
+
+.question{
+  font-size:19px;font-weight:800;
+  color:var(--text);text-align:center;
+  line-height:1.45;margin-bottom:32px;
+}
+
+/* score buttons */
+.score-label-top{
+  font-size:11px;font-weight:700;letter-spacing:1.5px;
+  text-transform:uppercase;color:var(--muted);
+  margin-bottom:12px;
+}
+
+.score-grid{
+  display:grid;grid-template-columns:repeat(10,1fr);
+  gap:6px;margin-bottom:8px;
+}
+
+.s-btn{
+  aspect-ratio:1;border-radius:10px;border:2px solid #e8e8f0;
+  background:#f8f8fc;font-family:'Be Vietnam Pro',sans-serif;
+  font-size:14px;font-weight:800;color:#aaa;
+  cursor:pointer;transition:all .2s cubic-bezier(.34,1.56,.64,1);
+  display:flex;align-items:center;justify-content:center;
+}
+.s-btn:hover{
+  transform:translateY(-4px) scale(1.12);
+  border-color:var(--accent);background:#fff9e6;color:#c8860a;
+  box-shadow:0 8px 20px rgba(247,183,49,.3);
+}
+.s-btn.sel{
+  transform:translateY(-5px) scale(1.18);
+  box-shadow:0 10px 24px var(--sel-shadow,rgba(247,183,49,.45));
+}
+/* color bands */
+.s-btn[data-v="1"].sel,.s-btn[data-v="2"].sel{background:#ff6b6b;border-color:#ff6b6b;color:#fff;--sel-shadow:rgba(255,107,107,.45)}
+.s-btn[data-v="3"].sel,.s-btn[data-v="4"].sel{background:#ffa040;border-color:#ffa040;color:#fff;--sel-shadow:rgba(255,160,64,.4)}
+.s-btn[data-v="5"].sel,.s-btn[data-v="6"].sel{background:#f7b731;border-color:#f7b731;color:#fff;--sel-shadow:rgba(247,183,49,.4)}
+.s-btn[data-v="7"].sel,.s-btn[data-v="8"].sel{background:#43e97b;border-color:#43e97b;color:#1a5c2e;--sel-shadow:rgba(67,233,123,.4)}
+.s-btn[data-v="9"].sel,.s-btn[data-v="10"].sel{background:#6a82fb;border-color:#6a82fb;color:#fff;--sel-shadow:rgba(106,130,251,.4)}
+
+.score-extremes{display:flex;justify-content:space-between;margin-bottom:8px}
+.score-extremes span{font-size:11px;color:var(--muted);font-weight:600}
+
+.mood-bar{
+  height:32px;display:flex;align-items:center;justify-content:center;
+  font-size:14px;font-weight:700;color:var(--muted);
+  margin-bottom:24px;transition:all .2s;
+}
+.mood-bar.lit{color:var(--text)}
+
+/* divider */
+.divider{border:none;border-top:1.5px solid #f0f0f8;margin:4px 0 24px}
+
+/* comment */
+.field-label{
+  font-size:12px;font-weight:700;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);margin-bottom:8px;display:block;
+}
+
+textarea{
+  width:100%;border:2px solid #e8e8f0;border-radius:14px;
+  padding:14px 16px;font-family:'Be Vietnam Pro',sans-serif;
+  font-size:14px;color:var(--text);resize:vertical;min-height:100px;
+  outline:none;transition:border .2s;background:#f8f8fc;
+}
+textarea:focus{border-color:#6a82fb;background:#fff}
+textarea::placeholder{color:#ccc}
+
+/* name (optional) */
+.name-row{display:flex;gap:10px;margin-top:14px}
+.name-row input{
+  flex:1;border:2px solid #e8e8f0;border-radius:12px;
+  padding:12px 14px;font-family:'Be Vietnam Pro',sans-serif;
+  font-size:14px;color:var(--text);outline:none;
+  transition:border .2s;background:#f8f8fc;
+}
+.name-row input:focus{border-color:#6a82fb;background:#fff}
+.name-row input::placeholder{color:#ccc}
+
+/* submit */
+.btn-submit{
+  width:100%;margin-top:24px;padding:16px;
+  border-radius:16px;border:none;
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-size:16px;font-weight:800;cursor:pointer;
+  background:linear-gradient(135deg,#6a82fb,#fc5c7d);
+  color:#fff;letter-spacing:.3px;
+  transition:all .22s ease;
+  box-shadow:0 10px 28px rgba(106,130,251,.4);
+}
+.btn-submit:hover:not(:disabled){
+  transform:translateY(-2px);
+  box-shadow:0 16px 36px rgba(106,130,251,.5);
+}
+.btn-submit:disabled{
+  background:#e0e0ec;color:#bbb;
+  box-shadow:none;cursor:not-allowed;
+}
+
+/* admin link */
+.admin-link{
+  margin-top:16px;text-align:center;
+  font-size:12px;color:rgba(255,255,255,.35);cursor:pointer;
+}
+.admin-link:hover{color:rgba(255,255,255,.6)}
+
+/* ── THANK YOU ── */
+#page-thanks .card{text-align:center}
+.ty-emoji{font-size:72px;margin-bottom:10px}
+.ty-title{font-size:24px;font-weight:900;color:var(--text);margin-bottom:6px}
+.ty-score{
+  font-size:80px;font-weight:900;line-height:1;margin:16px 0 6px;
+  background:linear-gradient(135deg,#6a82fb,#fc5c7d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.ty-mood{font-size:16px;font-weight:700;color:var(--muted);margin-bottom:24px}
+.ty-comment-preview{
+  background:#f8f8fc;border-radius:14px;padding:14px 16px;
+  font-size:14px;color:#555;text-align:left;margin-bottom:24px;
+  line-height:1.6;display:none;
+}
+.btn-back{
+  background:transparent;border:2px solid #e0e0ec;
+  border-radius:14px;padding:12px 28px;
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;
+  transition:all .2s;
+}
+.btn-back:hover{border-color:#6a82fb;color:#6a82fb}
+
+/* ── ADMIN ── */
+#page-admin .card{padding:32px}
+.admin-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.admin-title{font-size:18px;font-weight:900;color:var(--text)}
+.badge{
+  background:linear-gradient(135deg,#6a82fb,#fc5c7d);
+  color:#fff;border-radius:100px;
+  padding:4px 12px;font-size:12px;font-weight:800;
+}
+.avg-row{
+  display:flex;align-items:center;gap:16px;
+  background:linear-gradient(135deg,#6a82fb22,#fc5c7d11);
+  border-radius:16px;padding:20px 24px;margin-bottom:20px;
+}
+.avg-num{
+  font-size:52px;font-weight:900;
+  background:linear-gradient(135deg,#6a82fb,#fc5c7d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  line-height:1;
+}
+.avg-meta{flex:1}
+.avg-meta strong{font-size:15px;font-weight:800;color:var(--text);display:block}
+.avg-meta span{font-size:13px;color:var(--muted)}
+
+/* score distribution */
+.dist-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.dist-label{width:18px;font-size:12px;font-weight:800;color:var(--muted);text-align:right}
+.dist-bar-bg{flex:1;background:#f0f0f8;border-radius:6px;height:10px;overflow:hidden}
+.dist-bar-fill{height:100%;border-radius:6px;background:linear-gradient(90deg,#6a82fb,#fc5c7d);transition:width .6s ease}
+.dist-count{width:18px;font-size:11px;color:var(--muted);font-weight:700}
+
+.responses-title{
+  font-size:12px;font-weight:700;letter-spacing:1.2px;
+  text-transform:uppercase;color:var(--muted);
+  margin:20px 0 12px;
+}
+
+.response-list{max-height:340px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+.response-list::-webkit-scrollbar{width:4px}
+.response-list::-webkit-scrollbar-thumb{background:#e0e0ec;border-radius:4px}
+
+.r-item{
+  border:1.5px solid #f0f0f8;border-radius:14px;
+  padding:14px 16px;position:relative;
+}
+.r-top{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.r-score{
+  font-size:22px;font-weight:900;
+  background:linear-gradient(135deg,#6a82fb,#fc5c7d);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+}
+.r-name{font-size:13px;font-weight:700;color:var(--text)}
+.r-time{font-size:11px;color:var(--muted)}
+.r-comment{font-size:13px;color:#555;line-height:1.5;margin-top:6px}
+.r-mood{font-size:11px;color:var(--muted);margin-top:4px}
+
+.empty-state{
+  text-align:center;padding:40px 20px;
+  font-size:14px;color:var(--muted);font-weight:600;
+}
+.empty-state .big{font-size:40px;margin-bottom:8px}
+
+.admin-actions{display:flex;gap:10px;margin-top:16px}
+.btn-clear{
+  flex:1;padding:11px;border-radius:12px;
+  border:1.5px solid #ffe0e6;background:#fff5f7;
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-size:13px;font-weight:700;color:#fc5c7d;cursor:pointer;transition:all .2s;
+}
+.btn-clear:hover{background:#fc5c7d;color:#fff}
+.btn-export{
+  flex:1;padding:11px;border-radius:12px;
+  border:1.5px solid #e0e8ff;background:#f5f8ff;
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-size:13px;font-weight:700;color:#6a82fb;cursor:pointer;transition:all .2s;
+}
+.btn-export:hover{background:#6a82fb;color:#fff}
+.btn-admin-back{
+  width:100%;margin-top:10px;padding:11px;border-radius:12px;
+  border:1.5px solid #f0f0f8;background:transparent;
+  font-family:'Be Vietnam Pro',sans-serif;
+  font-size:13px;font-weight:700;color:var(--muted);cursor:pointer;transition:all .2s;
+}
+.btn-admin-back:hover{border-color:#6a82fb;color:#6a82fb}
+
+@media(max-width:480px){
+  .card{padding:28px 20px 24px}
+  .score-grid{gap:4px}
+  .s-btn{font-size:12px;border-radius:8px}
+  .ty-score{font-size:64px}
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE: FORM -->
+<div class="page active" id="page-form">
+  <div class="card">
+    <div class="rainbow-bar"></div>
+    <div class="hero-emoji">🎉</div>
+    <p class="question">Trên thang điểm 10 bạn chấm buổi đi chơi bao nhiêu điểm?</p>
+
+    <p class="score-label-top">Chọn điểm số</p>
+    <div class="score-grid" id="score-grid"></div>
+    <div class="score-extremes">
+      <span>😞 Rất tệ</span>
+      <span>🔥 Hoàn hảo</span>
+    </div>
+    <div class="mood-bar" id="mood-bar">Bấm vào ô điểm phía trên</div>
+
+    <hr class="divider">
+
+    <label class="field-label" for="comment">Nhận xét của bạn</label>
+    <textarea id="comment" placeholder="Chia sẻ cảm nhận của bạn về buổi đi chơi hôm nay..."></textarea>
+
+    <div class="name-row">
+      <input type="text" id="name-input" placeholder="Tên của bạn (tuỳ chọn)">
+    </div>
+
+    <button class="btn-submit" id="btn-submit" disabled onclick="submitForm()">
+      Gửi đánh giá →
+    </button>
+  </div>
+  <p class="admin-link" onclick="showAdmin()">🔒 Xem kết quả</p>
+</div>
+
+<!-- PAGE: THANK YOU -->
+<div class="page" id="page-thanks">
+  <div class="card">
+    <div class="rainbow-bar"></div>
+    <div class="ty-emoji" id="ty-emoji">🎊</div>
+    <div class="ty-title">Cảm ơn bạn đã đánh giá!</div>
+    <div class="ty-score" id="ty-score"></div>
+    <div class="ty-mood" id="ty-mood"></div>
+    <div class="ty-comment-preview" id="ty-comment"></div>
+    <button class="btn-back" onclick="showForm()">← Đánh giá lại</button>
+  </div>
+</div>
+
+<!-- PAGE: ADMIN -->
+<div class="page" id="page-admin">
+  <div class="card">
+    <div class="rainbow-bar"></div>
+    <div class="admin-header">
+      <span class="admin-title">📊 Kết quả đánh giá</span>
+      <span class="badge" id="total-badge">0 phiếu</span>
+    </div>
+
+    <div class="avg-row">
+      <div class="avg-num" id="avg-score">—</div>
+      <div class="avg-meta">
+        <strong id="avg-label">Điểm trung bình</strong>
+        <span id="avg-sub">Chưa có phiếu nào</span>
+      </div>
+    </div>
+
+    <div id="dist-chart"></div>
+
+    <p class="responses-title">Tất cả phiếu</p>
+    <div class="response-list" id="response-list"></div>
+
+    <div class="admin-actions">
+      <button class="btn-export" onclick="exportCSV()">⬇ Xuất CSV</button>
+      <button class="btn-clear" onclick="clearAll()">🗑 Xoá tất cả</button>
+    </div>
+    <button class="btn-admin-back" onclick="showForm()">← Quay lại</button>
+  </div>
+</div>
+
+<script>
+const MOODS = {
+  1:'😢 Rất tệ',2:'😞 Tệ',3:'😕 Không tốt lắm',
+  4:'😐 Tạm được',5:'🙂 Ổn',6:'😊 Khá ổn',
+  7:'😄 Tốt',8:'🤩 Rất tốt',9:'🥳 Tuyệt vời',10:'🔥 Hoàn hảo!'
+};
+const EMOJIS={1:'😢',2:'😞',3:'😕',4:'😐',5:'🙂',6:'😊',7:'😄',8:'🤩',9:'🥳',10:'🔥'};
+
+let selected=null;
+const STORAGE_KEY='outing_ratings';
+
+function getResponses(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]')}catch{return[]}
+}
+function saveResponse(r){
+  const all=getResponses();
+  all.push(r);
+  localStorage.setItem(STORAGE_KEY,JSON.stringify(all));
+}
+
+// Build score buttons
+const grid=document.getElementById('score-grid');
+for(let i=1;i<=10;i++){
+  const b=document.createElement('button');
+  b.className='s-btn';b.dataset.v=i;b.textContent=i;
+  b.onclick=()=>pickScore(i);
+  grid.appendChild(b);
+}
+
+function pickScore(v){
+  selected=v;
+  document.querySelectorAll('.s-btn').forEach(b=>{
+    b.classList.toggle('sel',+b.dataset.v===v);
+  });
+  const mb=document.getElementById('mood-bar');
+  mb.textContent=`${v}/10 — ${MOODS[v]}`;
+  mb.classList.add('lit');
+  document.getElementById('btn-submit').disabled=false;
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  const pg=document.getElementById(id);
+  pg.classList.add('active');
+  // re-trigger animation
+  pg.style.animation='none';
+  requestAnimationFrame(()=>{pg.style.animation=''});
+}
+
+function showForm(){
+  selected=null;
+  document.querySelectorAll('.s-btn').forEach(b=>b.classList.remove('sel'));
+  document.getElementById('mood-bar').textContent='Bấm vào ô điểm phía trên';
+  document.getElementById('mood-bar').classList.remove('lit');
+  document.getElementById('btn-submit').disabled=true;
+  document.getElementById('comment').value='';
+  document.getElementById('name-input').value='';
+  showPage('page-form');
+}
+
+function submitForm(){
+  if(!selected)return;
+  const comment=document.getElementById('comment').value.trim();
+  const name=document.getElementById('name-input').value.trim();
+  const entry={
+    score:selected,
+    comment,
+    name:name||'Ẩn danh',
+    time:new Date().toISOString()
+  };
+  saveResponse(entry);
+
+  // thank you screen
+  document.getElementById('ty-emoji').textContent=EMOJIS[selected];
+  document.getElementById('ty-score').textContent=selected+'/10';
+  document.getElementById('ty-mood').textContent=MOODS[selected];
+  const cp=document.getElementById('ty-comment');
+  if(comment){cp.textContent='"'+comment+'"';cp.style.display='block';}
+  else{cp.style.display='none';}
+  showPage('page-thanks');
+}
+
+function showAdmin(){
+  renderAdmin();
+  showPage('page-admin');
+}
+
+function renderAdmin(){
+  const all=getResponses();
+  document.getElementById('total-badge').textContent=all.length+' phiếu';
+
+  // avg
+  const avgEl=document.getElementById('avg-score');
+  const avgLabel=document.getElementById('avg-label');
+  const avgSub=document.getElementById('avg-sub');
+  if(all.length===0){
+    avgEl.textContent='—';avgSub.textContent='Chưa có phiếu nào';
+  } else {
+    const avg=(all.reduce((s,r)=>s+r.score,0)/all.length).toFixed(1);
+    avgEl.textContent=avg;
+    avgLabel.textContent='Điểm trung bình';
+    avgSub.textContent=`Từ ${all.length} người đánh giá`;
+  }
+
+  // distribution
+  const dist=Array(10).fill(0);
+  all.forEach(r=>dist[r.score-1]++);
+  const maxD=Math.max(...dist,1);
+  const dc=document.getElementById('dist-chart');
+  dc.innerHTML='';
+  for(let i=9;i>=0;i--){
+    const row=document.createElement('div');row.className='dist-row';
+    row.innerHTML=`
+      <span class="dist-label">${i+1}</span>
+      <div class="dist-bar-bg"><div class="dist-bar-fill" style="width:${(dist[i]/maxD*100).toFixed(1)}%"></div></div>
+      <span class="dist-count">${dist[i]}</span>`;
+    dc.appendChild(row);
+  }
+
+  // list
+  const list=document.getElementById('response-list');
+  list.innerHTML='';
+  if(all.length===0){
+    list.innerHTML='<div class="empty-state"><div class="big">📭</div>Chưa có đánh giá nào.<br>Hãy là người đầu tiên!</div>';
+    return;
+  }
+  const sorted=[...all].reverse();
+  sorted.forEach(r=>{
+    const d=new Date(r.time);
+    const timeStr=d.toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+    const item=document.createElement('div');item.className='r-item';
+    item.innerHTML=`
+      <div class="r-top">
+        <span class="r-score">${r.score}/10</span>
+        <div style="flex:1">
+          <div class="r-name">${escHtml(r.name)}</div>
+          <div class="r-time">${timeStr}</div>
+        </div>
+        <span style="font-size:22px">${EMOJIS[r.score]}</span>
+      </div>
+      <div class="r-mood">${MOODS[r.score]}</div>
+      ${r.comment?`<div class="r-comment">"${escHtml(r.comment)}"</div>`:''}`;
+    list.appendChild(item);
+  });
+}
+
+function escHtml(t){
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function clearAll(){
+  if(confirm('Xoá toàn bộ dữ liệu đánh giá? Không thể hoàn tác.')){
+    localStorage.removeItem(STORAGE_KEY);
+    renderAdmin();
+  }
+}
+
+function exportCSV(){
+  const all=getResponses();
+  if(!all.length){alert('Chưa có dữ liệu để xuất.');return;}
+  const rows=[['Điểm','Cảm nhận','Tên','Thời gian']];
+  all.forEach(r=>{
+    rows.push([r.score,'"'+(r.comment||'').replace(/"/g,'""')+'"',r.name,new Date(r.time).toLocaleString('vi-VN')]);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='danh_gia_buoi_choi.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
